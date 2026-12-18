@@ -23,10 +23,18 @@ class ModConfig {
         TOGGLE, HOLD
     }
 
+    enum class StorageScope {
+        GLOBAL, SERVER, WORLD
+    }
+
     var buttonsPerRow: Int = 5
     var visibleRows: Int = 2
     var menuOpenMode: MenuOpenMode = MenuOpenMode.TOGGLE
     var hideEditIcon: Boolean = false
+    var rememberEditMode: Boolean = false
+    var saveOnEscape: Boolean = false
+    var menuKeyAllowModifiers: Boolean = false
+    var radialKeyAllowModifiers: Boolean = false
     var closeOnAction: Boolean = true
     var showActionsInTooltip: Boolean = true
     var displayRunText: DisplayRunText = DisplayRunText.KEYBIND_ONLY
@@ -39,9 +47,10 @@ class ModConfig {
     var radialRadius: Int = 60
     var radialDeadZoneRadius: Int = 15
     var radialCloseOnAction: Boolean = true
-    var macroMaxStepsPerTick: Int = 10000
-    var macroMaxRunSeconds: Int = 10
-    var macroMaxNesting: Int = 16
+    var macroMaxStepsPerTick: Int = 100000
+    var macroMaxRunSeconds: Int = 0
+    var storageScope: StorageScope = StorageScope.GLOBAL
+    var chatCooldownSeconds: Int = 1
 
     val recentActions: MutableList<String> = mutableListOf()
 

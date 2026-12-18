@@ -1,20 +1,29 @@
-package xyz.inorganic.quickmenu.ui.popups
+﻿package xyz.inorganic.quickmenu.ui.popups
 
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
-import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.network.chat.Component
 import xyz.inorganic.quickmenu.data.ActionButtonData
 import xyz.inorganic.quickmenu.data.ActionKeyCodes
+import xyz.inorganic.quickmenu.data.ActionKeybind
+import xyz.inorganic.quickmenu.mixins.KeyBindingMixin
 import xyz.inorganic.quickmenu.other.KeybindConflicts
+import xyz.inorganic.quickmenu.other.KeybindHandler
 import xyz.inorganic.quickmenu.ui.ActionEditorUI
 import xyz.inorganic.quickmenu.ui.components.MenuScrollHandler
 
 class KeybindOverviewUI : Screen(Component.translatable("menu.keybind_overview.title")) {
     var previousScreen: Screen? = null
 
-    private data class Row(val data: ActionButtonData, val path: String, val keybindLabel: String, val conflicting: Boolean)
+    private data class Row(
+        val data: ActionButtonData,
+        val path: String,
+        val keybindLabel: String,
+        val conflicting: Boolean,
+        val vanillaConflict: String?
+    )
 
     private var rows: List<Row> = emptyList()
 
@@ -53,30 +62,39 @@ class KeybindOverviewUI : Screen(Component.translatable("menu.keybind_overview.t
     }
 
     private fun rebuildRows() {
-        val conflicts = KeybindConflicts.conflictingKeybinds()
         rows = KeybindConflicts.collectEntries().map { entry ->
-            Row(entry.data, entry.path, describeKeybind(entry.data), conflicts.contains(entry.data.keybind.toList()))
+            val vanilla = findVanillaConflict(entry.data)
+            Row(
+                entry.data,
+                entry.path,
+                describeKeybind(entry.data) + if (vanilla.isNotEmpty()) " ($vanilla)" else "",
+                KeybindConflicts.isConflicting(entry.data),
+                vanilla.ifEmpty { null }
+            )
         }
     }
 
     private fun describeKeybind(data: ActionButtonData): String {
-        val keybind = data.keybind
-        if (keybind.size < 4) return ""
-        return if (keybind[3] != 0) {
-            Component.translatable("text.quickmenu.mouse_button", keybind[0] + 1).string
-        } else {
-            val mods = keybind[2]
-            val sb = StringBuilder()
-            if (mods and 2 != 0) sb.append("Ctrl+")
-            if (mods and 1 != 0) sb.append("Shift+")
-            if (mods and 4 != 0) sb.append("Alt+")
-            sb.append(
-                InputConstants.Type.KEYSYM
-                    .getOrCreate(ActionKeyCodes.toNativeKey(keybind[0]))
-                    .displayName.string
-            )
-            sb.toString()
+        return data.allKeybinds()
+            .mapNotNull { ActionKeybind.fromList(it)?.displayName()?.string }
+            .joinToString(" / ")
+    }
+
+    private fun findVanillaConflict(data: ActionButtonData): String {
+        val binds = data.allKeybinds()
+        if (binds.isEmpty()) return ""
+        val mappings = KeybindHandler.getKeybindings() ?: return ""
+        val names = mutableListOf<String>()
+        for (mapping in mappings) {
+            val key = (mapping as KeyBindingMixin).key ?: continue
+            if (key.value <= 0) continue
+            val type = if (key.type == InputConstants.Type.MOUSE) 1 else 0
+            val code = if (type == 1) ActionKeyCodes.toStoredMouseButton(key.value) else ActionKeyCodes.toStoredKey(key.value)
+            if (code <= 0) continue
+            val match = binds.any { it[3] == type && it[0] == code && it[2] == 0 }
+            if (match) names.add(Component.translatable(mapping.name).string)
         }
+        return names.distinct().joinToString(" / ")
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontalAmount: Double, verticalAmount: Double): Boolean {
@@ -135,7 +153,11 @@ class KeybindOverviewUI : Screen(Component.translatable("menu.keybind_overview.t
                 graphics.text(font, row.path, listLeft + 2, y + 6, nameColor, true)
 
                 val keyWidth = font.width(row.keybindLabel)
-                val keyColor = if (row.conflicting) 0xFFFF5555.toInt() else 0xFF888888.toInt()
+                val keyColor = when {
+                    row.conflicting -> 0xFFFF5555.toInt()
+                    row.vanillaConflict != null -> 0xFFFFAA00.toInt()
+                    else -> 0xFF888888.toInt()
+                }
                 graphics.text(font, row.keybindLabel, entryRight - 4 - keyWidth, y + 6, keyColor, true)
             }
             y += ROW_HEIGHT

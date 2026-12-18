@@ -43,3 +43,8 @@ replay_*.log
 .kotlin/
 porting_guide.md
 plan.md
+code_documentation.md
+todo.md
+macro_design.md
+macro_test_examples.md
+macro_tests_import.json

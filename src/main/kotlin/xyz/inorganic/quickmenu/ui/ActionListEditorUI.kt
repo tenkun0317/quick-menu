@@ -1,4 +1,4 @@
-package xyz.inorganic.quickmenu.ui
+﻿package xyz.inorganic.quickmenu.ui
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
@@ -11,7 +11,7 @@ import xyz.inorganic.quickmenu.data.command_actions.CommandActionData
 import xyz.inorganic.quickmenu.data.command_actions.KeybindActionData
 import xyz.inorganic.quickmenu.data.command_actions.MacroActionData
 import xyz.inorganic.quickmenu.data.command_actions.SleepActionData
-import xyz.inorganic.quickmenu.macros.MacroParser
+import xyz.inorganic.quickmenu.macros.lua.MacroCompiler
 import xyz.inorganic.quickmenu.ui.popups.ActionPickerUI
 import xyz.inorganic.quickmenu.ui.popups.KeybindPickerUI
 import xyz.inorganic.quickmenu.ui.components.MenuScrollHandler
@@ -93,7 +93,7 @@ class ActionListEditorUI(private val actionButtonData: ActionButtonData) : Scree
                     }
                     addRenderableWidget(sleepBox)
                 } else if (action is MacroActionData) {
-                    val macroBtn = Button.builder(Component.literal("Macro: ${MacroParser.previewLine(action.script)}")) {
+                    val macroBtn = Button.builder(Component.literal("Macro: ${MacroCompiler.previewLine(action.script)}")) {
                         val editor = TextMacroEditorUI(action.script) { newScript ->
                             actionButtonData.actions[index] = MacroActionData(newScript)
                             init()

@@ -13,6 +13,19 @@ object MacroRegistry {
         return findInList(ActionButtonDataHandler.actions, name)
     }
 
+    fun resolveButton(name: String): ActionButtonData? {
+        return findButtonInList(ActionButtonDataHandler.actions, name)
+    }
+
+    private fun findButtonInList(list: List<ActionButtonData>, name: String): ActionButtonData? {
+        for (button in list) {
+            if (button.name == name) return button
+            val child = findButtonInList(button.children, name)
+            if (child != null) return child
+        }
+        return null
+    }
+
     private fun findInList(list: List<ActionButtonData>, name: String): MacroActionData? {
         for (button in list) {
             if (button.name == name) {

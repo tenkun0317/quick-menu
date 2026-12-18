@@ -1,7 +1,7 @@
 package xyz.inorganic.quickmenu.data.command_actions
 
 import kotlinx.serialization.Serializable
-import xyz.inorganic.quickmenu.macros.MacroParser
+import xyz.inorganic.quickmenu.macros.lua.MacroCompiler
 
 @Serializable
 class MacroActionData(
@@ -11,7 +11,7 @@ class MacroActionData(
     override val value: String = script
 
     override val typeString: String = "MACRO"
-    override fun getDisplayString(): String = MacroParser.previewLine(script)
+    override fun getDisplayString(): String = MacroCompiler.previewLine(script)
 
     override fun run() {}
 }

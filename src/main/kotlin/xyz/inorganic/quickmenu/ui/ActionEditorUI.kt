@@ -1,8 +1,9 @@
-package xyz.inorganic.quickmenu.ui
+﻿package xyz.inorganic.quickmenu.ui
 
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.Checkbox
@@ -13,13 +14,17 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
-import com.mojang.blaze3d.platform.InputConstants
 import org.lwjgl.glfw.GLFW
+import xyz.inorganic.quickmenu.QuickMenu
 import xyz.inorganic.quickmenu.data.ActionButtonData
 import xyz.inorganic.quickmenu.data.ActionKeyCodes
+import xyz.inorganic.quickmenu.data.ActionKeybind
+import xyz.inorganic.quickmenu.data.ExecutionMode
+import xyz.inorganic.quickmenu.data.KeybindMatch
 import xyz.inorganic.quickmenu.other.ActionButtonDataHandler
 import xyz.inorganic.quickmenu.other.KeybindConflicts
 import xyz.inorganic.quickmenu.ui.components.ConfirmScreen
+import xyz.inorganic.quickmenu.ui.components.MenuScrollHandler
 import xyz.inorganic.quickmenu.ui.components.QuickMenuButton
 import xyz.inorganic.quickmenu.ui.popups.ItemPickerUI
 
@@ -30,33 +35,53 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
 
     private lateinit var nameEditBox: EditBox
     private lateinit var customModelDataEditBox: EditBox
-    private lateinit var keybindBtn: Button
     private lateinit var folderCheckbox: Checkbox
     private lateinit var radialCheckbox: Checkbox
 
     private var settingKeybind = false
-    private var isBoundKeybind = false
-    private var keybind = mutableListOf<Int>()
+    private var settingKeybindIndex = -1
+    private var keybind: ActionKeybind? = null
+    private val extraBinds = mutableListOf<ActionKeybind?>()
+    private var runModeLabelY = 0
+    private var editorTotalHeight = 0
+    private val scrollHandler = MenuScrollHandler(
+        rowHeight = 10,
+        getTotalHeight = { editorTotalHeight },
+        getVisibleHeight = { menuHeight }
+    )
 
     private var menuX = 0
     private var menuY = 0
     private var menuWidth = 260
-    private var menuHeight = 150
+    private var menuHeight = 175
+
+    private lateinit var finishButton: Button
+    private lateinit var cancelButton: Button
 
     init {
         originalAction?.let {
-            actionButtonData = ActionButtonData(it.name, it.actions.toMutableList(), it.icon.copy(), it.keybind.toMutableList(), it.isFolder, it.children.toMutableList(), it.registeredForRadial)
-            keybind.addAll(it.keybind)
-            if (keybind.size >= 4) isBoundKeybind = true
+            actionButtonData = ActionButtonData(it.name, it.actions.toMutableList(), it.icon.copy(), it.keybind.toMutableList(), it.isFolder, it.children.toMutableList(), it.registeredForRadial, it.executionMode)
+            actionButtonData.extraKeybinds = it.extraKeybinds.map { b -> b.toMutableList() }.toMutableList()
+            actionButtonData.ignoreModifiers = it.ignoreModifiers
+            actionButtonData.keybindMatch = it.keybindMatch
+            keybind = ActionKeybind.fromList(it.keybind)
+            extraBinds.addAll(it.extraKeybinds.mapNotNull { b -> ActionKeybind.fromList(b) })
             isNewAction = false
         }
     }
 
     override fun init() {
+        val bindsCount = (if (keybind != null) 1 else 0) + extraBinds.size
+        val bindSlots = minOf(4, maxOf(bindsCount, 1) + if (bindsCount < 4) 1 else 0)
+        editorTotalHeight = 95 + bindSlots * 21 + 5 + 85
+        val availableHeight = (height - 40).coerceAtLeast(120)
+        menuHeight = minOf(editorTotalHeight, availableHeight)
+        scrollHandler.setScroll(scrollHandler.scrollOffset)
         menuX = (width - menuWidth) / 2
         menuY = (height - (menuHeight + 40)) / 2
+        val contentTop = menuY - scrollHandler.scrollOffset
 
-        nameEditBox = EditBox(font, menuX + 100, menuY + 15, 140, 20, Component.empty())
+        nameEditBox = EditBox(font, menuX + 100, contentTop + 15, 140, 20, Component.empty())
         nameEditBox.value = actionButtonData.name
         addRenderableWidget(nameEditBox)
 
@@ -71,24 +96,65 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
             minecraft?.gui?.setScreen(itemPicker)
         })
         iconButton.x = menuX + 100
-        iconButton.y = menuY + 40
+        iconButton.y = contentTop + 40
         addRenderableWidget(iconButton)
 
-        customModelDataEditBox = EditBox(font, menuX + 100, menuY + 70, 140, 20, Component.empty())
+        customModelDataEditBox = EditBox(font, menuX + 100, contentTop + 70, 140, 20, Component.empty())
         customModelDataEditBox.value = getCustomModelData(actionButtonData.icon)
         customModelDataEditBox.setResponder { updateCustomModelData() }
         addRenderableWidget(customModelDataEditBox)
 
-        keybindBtn = Button.builder(Component.empty()) {
-            syncInputToData()
-            settingKeybind = true
-            updateKeybindLabel()
-        }.pos(menuX + 100, menuY + 95).size(140, 20).build()
-        addRenderableWidget(keybindBtn)
-        updateKeybindLabel()
+        val conflicts = KeybindConflicts.conflictingKeybinds(exclude = originalAction)
+        val binds: List<ActionKeybind?> = listOf(keybind) + extraBinds
+        var rowY = contentTop + 95
+        for (i in 0 until bindSlots) {
+            val isAddSlot = i >= binds.size
+            val bind = if (isAddSlot) null else binds[i]
+            val captureActive = settingKeybind && settingKeybindIndex == i
+            var label = if (isAddSlot) {
+                "+ Add Keybind"
+            } else {
+                bind?.displayName()?.string ?: Component.translatable("menu.editor.not_bound").string
+            }
+            if (captureActive) label = "> $label <"
+            val bindBtn = Button.builder(Component.literal(label)) {
+                settingKeybind = true
+                settingKeybindIndex = i
+                rebuildWidgets()
+            }.pos(menuX + 100, rowY).size(100, 20).build()
+            if (bind != null) {
+                val conflicting = conflicts.contains(bind.toMutableList())
+                bindBtn.message = if (conflicting) {
+                    bindBtn.message.copy().withStyle(ChatFormatting.RED)
+                } else {
+                    bindBtn.message.copy().withStyle(ChatFormatting.WHITE)
+                }
+                if (conflicting) {
+                    bindBtn.setTooltip(Tooltip.create(Component.translatable("text.quickmenu.keybind_conflict")))
+                }
+            } else if (!isAddSlot) {
+                bindBtn.message = bindBtn.message.copy().withStyle(ChatFormatting.GRAY)
+            }
+            if (captureActive) {
+                bindBtn.message = bindBtn.message.copy().withStyle(ChatFormatting.YELLOW)
+            }
+            if (!isAddSlot) {
+                bindBtn.setTooltip(Tooltip.create(Component.translatable("menu.editor.capture_key")))
+            }
+            addRenderableWidget(bindBtn)
+
+            if (!isAddSlot) {
+                addRenderableWidget(Button.builder(Component.literal("−")) {
+                    if (i == 0) keybind = null else extraBinds.removeAt(i - 1)
+                    rebuildWidgets()
+                }.pos(menuX + 205, rowY).size(20, 20).build())
+            }
+            rowY += 21
+        }
+        val bindsEndY = rowY + 5
 
         folderCheckbox = Checkbox.builder(Component.literal("Folder"), font)
-            .pos(menuX + 10, menuY + 120)
+            .pos(menuX + 10, bindsEndY)
             .selected(actionButtonData.isFolder)
             .onValueChange { _, value ->
                 toggleFolderMode(value)
@@ -97,7 +163,7 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
         addRenderableWidget(folderCheckbox)
 
         radialCheckbox = Checkbox.builder(Component.translatable("menu.editor.property.radial"), font)
-            .pos(menuX + 100, menuY + 120)
+            .pos(menuX + 100, bindsEndY)
             .selected(actionButtonData.registeredForRadial)
             .onValueChange { _, value ->
                 actionButtonData.registeredForRadial = value
@@ -111,17 +177,61 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
                 val listEditor = ActionListEditorUI(actionButtonData)
                 listEditor.previousScreen = this
                 minecraft?.gui?.setScreen(listEditor)
-            }.pos(menuX + 160, menuY + 120).size(80, 20).build())
+            }.pos(menuX + 160, bindsEndY).size(80, 20).build())
         }
 
-        val footerY = menuY + menuHeight + 5
-        addRenderableWidget(Button.builder(Component.translatable("menu.editor.button.finish")) {
-            saveAndClose()
-        }.pos(menuX + 40, footerY).size(80, 20).build())
+        val matchRowY = bindsEndY + 25
+        val matchBtn = Button.builder(Component.literal("Match: ${actionButtonData.keybindMatch.displayName}")) {
+            actionButtonData.keybindMatch = actionButtonData.keybindMatch.next()
+            rebuildWidgets()
+        }.pos(menuX + 10, matchRowY).size(110, 20).build()
+        matchBtn.setTooltip(Tooltip.create(
+            if (actionButtonData.keybindMatch == KeybindMatch.ALL) {
+                Component.translatable("menu.editor.tooltip.match_all")
+            } else {
+                Component.translatable("menu.editor.tooltip.match_any")
+            }
+        ))
+        addRenderableWidget(matchBtn)
 
-        addRenderableWidget(Button.builder(Component.translatable("menu.editor.button.cancel")) {
+        val modsBtn = Button.builder(Component.literal("Mods: ${if (actionButtonData.ignoreModifiers) "Ignore" else "Strict"}")) {
+            actionButtonData.ignoreModifiers = !actionButtonData.ignoreModifiers
+            rebuildWidgets()
+        }.pos(menuX + 130, matchRowY).size(110, 20).build()
+        modsBtn.setTooltip(Tooltip.create(
+            if (actionButtonData.ignoreModifiers) {
+                Component.translatable("menu.editor.tooltip.mods_ignore")
+            } else {
+                Component.translatable("menu.editor.tooltip.mods_strict")
+            }
+        ))
+        addRenderableWidget(modsBtn)
+
+        val runModeRowY = bindsEndY + 50
+        runModeLabelY = runModeRowY + 5
+        val runModeBtn = Button.builder(Component.literal("Run: ${actionButtonData.executionMode.displayName}")) {
+            actionButtonData.executionMode = actionButtonData.executionMode.next()
+            rebuildWidgets()
+        }.pos(menuX + 100, runModeRowY).size(140, 20).build()
+        runModeBtn.setTooltip(Tooltip.create(
+            when (actionButtonData.executionMode) {
+                ExecutionMode.RUN_ONCE -> Component.translatable("menu.editor.tooltip.run_once")
+                ExecutionMode.WHILE_HELD -> Component.translatable("menu.editor.tooltip.run_while_held")
+                ExecutionMode.TOGGLE -> Component.translatable("menu.editor.tooltip.run_toggle")
+            }
+        ))
+        addRenderableWidget(runModeBtn)
+
+        val footerY = menuY + menuHeight + 5
+        finishButton = Button.builder(Component.translatable("menu.editor.button.finish")) {
+            saveAndClose()
+        }.pos(menuX + 40, footerY).size(80, 20).build()
+        addRenderableWidget(finishButton)
+
+        cancelButton = Button.builder(Component.translatable("menu.editor.button.cancel")) {
             onClose()
-        }.pos(menuX + 140, footerY).size(80, 20).build())
+        }.pos(menuX + 140, footerY).size(80, 20).build()
+        addRenderableWidget(cancelButton)
     }
 
     private fun toggleFolderMode(isFolder: Boolean) {
@@ -145,39 +255,16 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
         updateCustomModelData()
     }
 
-    private fun updateKeybindLabel() {
-        var conflict = false
-        var msg: Component = Component.translatable("menu.editor.not_bound")
-        if (isBoundKeybind) {
-            msg = if (keybind[3] == 0) {
-                val base = InputConstants.Type.KEYSYM.getOrCreate(ActionKeyCodes.toNativeKey(keybind[0])).displayName.string
-                val mods = keybind[2]
-                val sb = StringBuilder()
-                if (mods and ActionKeyCodes.MOD_CONTROL != 0) sb.append("Ctrl+")
-                if (mods and ActionKeyCodes.MOD_SHIFT != 0) sb.append("Shift+")
-                if (mods and ActionKeyCodes.MOD_ALT != 0) sb.append("Alt+")
-                sb.append(base)
-                Component.literal(sb.toString())
-            } else {
-                Component.translatable("text.quickmenu.mouse_button", keybind[0] + 1)
-            }
-            conflict = KeybindConflicts.conflictingKeybinds(exclude = originalAction).contains(keybind.toList())
-        }
-        if (settingKeybind) {
-            msg = Component.literal("> ${msg.string} <")
-        }
-        msg = msg.copy().withStyle(
-            when {
-                conflict -> ChatFormatting.RED
-                !isBoundKeybind -> ChatFormatting.GRAY
-                else -> ChatFormatting.WHITE
-            }
-        )
-        keybindBtn.message = msg
-        if (conflict) {
-            keybindBtn.setTooltip(Tooltip.create(Component.translatable("text.quickmenu.keybind_conflict")))
+    private fun applyCapturedKeybind(kb: ActionKeybind) {
+        if (settingKeybindIndex <= 0) {
+            keybind = kb
         } else {
-            keybindBtn.setTooltip(null)
+            while (extraBinds.size < settingKeybindIndex - 1) extraBinds.add(null)
+            if (settingKeybindIndex - 1 < extraBinds.size) {
+                extraBinds[settingKeybindIndex - 1] = kb
+            } else {
+                extraBinds.add(kb)
+            }
         }
     }
 
@@ -212,7 +299,8 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
 
     private fun saveAndClose() {
         syncInputToData()
-        actionButtonData.keybind = if (isBoundKeybind) keybind.toMutableList() else mutableListOf()
+        actionButtonData.keybind = keybind?.toMutableList() ?: mutableListOf()
+        actionButtonData.extraKeybinds = extraBinds.filterNotNull().map { it.toMutableList() }.toMutableList()
 
         val parentList = NavigationState.getCurrentChildren()
 
@@ -225,6 +313,10 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
                 it.icon = actionButtonData.icon
                 it.keybind = actionButtonData.keybind
                 it.registeredForRadial = actionButtonData.registeredForRadial
+                it.executionMode = actionButtonData.executionMode
+                it.extraKeybinds = actionButtonData.extraKeybinds
+                it.ignoreModifiers = actionButtonData.ignoreModifiers
+                it.keybindMatch = actionButtonData.keybindMatch
 
                 if (it.isFolder && !actionButtonData.isFolder && actionButtonData.children.isNotEmpty()) {
                     val index = parentList.indexOf(it)
@@ -251,16 +343,24 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
                 if (event.key() != GLFW.GLFW_KEY_LEFT_CONTROL && event.key() != GLFW.GLFW_KEY_RIGHT_CONTROL &&
                     event.key() != GLFW.GLFW_KEY_LEFT_SHIFT && event.key() != GLFW.GLFW_KEY_RIGHT_SHIFT &&
                     event.key() != GLFW.GLFW_KEY_LEFT_ALT && event.key() != GLFW.GLFW_KEY_RIGHT_ALT) {
-                    isBoundKeybind = true
-                    keybind.apply { clear(); add(ActionKeyCodes.toStoredKey(event.key())); add(event.scancode()); add(ActionKeyCodes.toStoredModifiers(event.modifiers())); add(0) }
+                    applyCapturedKeybind(
+                        ActionKeybind.keyboard(
+                            ActionKeyCodes.toStoredKey(event.key()),
+                            event.scancode(),
+                            ActionKeyCodes.toStoredModifiers(event.modifiers())
+                        )
+                    )
                     settingKeybind = false
-                    updateKeybindLabel()
+                    rebuildWidgets()
                 }
             } else {
-                isBoundKeybind = false
                 settingKeybind = false
-                updateKeybindLabel()
+                rebuildWidgets()
             }
+            return true
+        }
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE && QuickMenu.CONFIG.saveOnEscape) {
+            saveAndClose()
             return true
         }
         return super.keyPressed(event)
@@ -270,11 +370,10 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
         if (settingKeybind) {
             val stored = ActionKeyCodes.toStoredMouseButton(event.button())
             if (stored >= 0) {
-                isBoundKeybind = true
-                keybind.apply { clear(); add(stored); add(0); add(0); add(1) }
+                applyCapturedKeybind(ActionKeybind.mouse(stored))
             }
             settingKeybind = false
-            updateKeybindLabel()
+            rebuildWidgets()
             return true
         }
         return super.mouseClicked(event, doubleClick)
@@ -289,12 +388,50 @@ class ActionEditorUI(private val originalAction: ActionButtonData? = null) : Scr
         graphics.fill(menuX, menuY + menuHeight - 1, menuX + menuWidth, menuY + menuHeight, 0x33FFFFFF.toInt())
         graphics.fill(menuX, menuY, menuX + 1, menuY + menuHeight, 0x33FFFFFF.toInt())
         graphics.fill(menuX + menuWidth - 1, menuY, menuX + menuWidth, menuY + menuHeight, 0x33FFFFFF.toInt())
-        super.extractRenderState(graphics, mouseX, mouseY, delta)
 
-        graphics.text(font, Component.translatable("menu.editor.property.name"), menuX + 10, menuY + 20, 0xFFAAAAAA.toInt(), true)
-        graphics.text(font, Component.translatable("menu.editor.property.icon"), menuX + 10, menuY + 45, 0xFFAAAAAA.toInt(), true)
-        graphics.text(font, "CustomModelData", menuX + 10, menuY + 75, 0xFFAAAAAA.toInt(), true)
-        graphics.text(font, Component.translatable("menu.editor.property.keybind"), menuX + 10, menuY + 100, 0xFFAAAAAA.toInt(), true)
+        finishButton.visible = false
+        cancelButton.visible = false
+        graphics.enableScissor(menuX, menuY, menuX + menuWidth, menuY + menuHeight)
+        super.extractRenderState(graphics, mouseX, mouseY, delta)
+        graphics.disableScissor()
+
+        val footerY = menuY + menuHeight + 5
+        for (child in children()) {
+            if (child !== finishButton && child !== cancelButton) {
+                (child as? AbstractWidget)?.visible = false
+            }
+        }
+        finishButton.visible = true
+        cancelButton.visible = true
+        graphics.enableScissor(menuX, footerY - 2, menuX + menuWidth, footerY + 24)
+        super.extractRenderState(graphics, mouseX, mouseY, delta)
+        graphics.disableScissor()
+        for (child in children()) {
+            (child as? AbstractWidget)?.visible = true
+        }
+
+        val contentTop = menuY - scrollHandler.scrollOffset
+        graphics.text(font, Component.translatable("menu.editor.property.name"), menuX + 10, contentTop + 20, 0xFFAAAAAA.toInt(), true)
+        graphics.text(font, Component.translatable("menu.editor.property.icon"), menuX + 10, contentTop + 45, 0xFFAAAAAA.toInt(), true)
+        graphics.text(font, "CustomModelData", menuX + 10, contentTop + 75, 0xFFAAAAAA.toInt(), true)
+        graphics.text(font, Component.translatable("menu.editor.property.keybind"), menuX + 10, contentTop + 100, 0xFFAAAAAA.toInt(), true)
+        graphics.text(font, Component.translatable("menu.editor.property.runmode"), menuX + 10, runModeLabelY, 0xFFAAAAAA.toInt(), true)
+
+        if (scrollHandler.hasScrollbar()) {
+            val sbX = menuX + menuWidth - 6
+            val sbY = menuY + 10
+            val visibleH = menuHeight - 20
+            val thumbH = scrollHandler.thumbHeight(visibleH)
+            val thumbY = scrollHandler.thumbY(sbY, visibleH)
+            graphics.fill(sbX, sbY, sbX + 3, sbY + visibleH, 0x22FFFFFF.toInt())
+            graphics.fill(sbX, thumbY, sbX + 3, thumbY + thumbH, 0x88FFFFFF.toInt())
+        }
+    }
+
+    override fun mouseScrolled(mouseX: Double, mouseY: Double, horizontalAmount: Double, verticalAmount: Double): Boolean {
+        scrollHandler.scroll(verticalAmount)
+        rebuildWidgets()
+        return true
     }
 
     override fun onClose() {

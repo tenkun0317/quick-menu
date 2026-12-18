@@ -1,4 +1,4 @@
-{
+﻿{
   "key.category.quickmenu.main": "Quick Menu",
   "key.quickmenu.open": "メニューを開く",
   "key.quickmenu.move_modifier": "移動用修飾キー",
@@ -9,7 +9,6 @@
   "key.quickmenu.close_search": "検索を閉じる",
   "key.quickmenu.radial_open": "ラジアルメニューを開く",
   "key.quickmenu.macro_stop": "マクロをすべて停止",
-
 
   "menu.main.title": "Quick Menu",
   "menu.main.no_actions": "アクションが作成されていません。",
@@ -50,7 +49,6 @@
   "menu.action_picker.select": " > ",
   "menu.keybind_picker.search": "キーバインドを検索...",
 
-
   "menu.editor.title": "アクションエディター",
   "menu.macro_editor.title": "マクロ編集",
   "menu.editor.button.finish": "完了",
@@ -65,7 +63,6 @@
   "menu.editor.property.custommodeldata": "カスタムモデルデータ",
   "menu.editor.property.new_action": "新規アクション",
 
-
   "text.config.quickmenu.title": "Quick Menu 設定",
 
   "text.config.quickmenu.section.menu": "メニュー",
@@ -78,6 +75,9 @@
   "text.config.quickmenu.option.menuOpenMode.value.toggle": "トグル",
   "text.config.quickmenu.option.menuOpenMode.value.hold": "ホールド",
   "text.config.quickmenu.option.hideEditIcon": "編集アイコンを非表示",
+  "text.config.quickmenu.option.rememberEditMode": "editモードを記憶",
+  "text.config.quickmenu.option.saveOnEscape": "ESCで閉じたときに保存",
+  "text.config.quickmenu.option.menuKeyAllowModifiers": "修飾キー付きでメニューキーを許可",
   "text.config.quickmenu.option.keepNavigationHistory": "フォルダ階層を保持する",
   "text.config.quickmenu.option.moveModifier": "移動に使用するキー",
   "text.config.quickmenu.option.deleteModifier": "削除に使用するキー",
@@ -99,10 +99,27 @@
   "text.config.quickmenu.option.importMode.value.merge_by_name": "名前一致で置き換え+追加",
   "text.config.quickmenu.option.importMode.value.add_only": "追加のみ",
 
+  "text.config.quickmenu.option.storageScope": "データの保存スコープ",
+  "text.config.quickmenu.option.storageScope.value.global": "グローバル",
+  "text.config.quickmenu.option.storageScope.value.server": "サーバー別",
+  "text.config.quickmenu.option.storageScope.value.world": "ワールド別",
+
+  "quickmenu.macro.editor.more_errors": "他 %s 件のエラー",
+
   "menu.radial.title": "Quick Menu (ラジアル)",
   "menu.editor.property.radial": "ラジアル",
+  "menu.editor.property.runmode": "実行モード",
+  "menu.editor.capture_key": "キーを直接入力",
+  "menu.editor.tooltip.match_any": "登録したいずれかのキーで発火",
+  "menu.editor.tooltip.match_all": "登録したキーをすべて同時に押しているときのみ発火 (例: Z+X)",
+  "menu.editor.tooltip.mods_strict": "Ctrl/Shift/Alt を押していないときのみ発火",
+  "menu.editor.tooltip.mods_ignore": "Ctrl/Shift/Alt を押していても発火",
+  "menu.editor.tooltip.run_once": "キーを押したときに1回だけ実行",
+  "menu.editor.tooltip.run_while_held": "押している間繰り返し実行し、離すと強制停止",
+  "menu.editor.tooltip.run_toggle": "もう一度押すまで繰り返し実行し、再度押すと強制停止",
 
   "text.config.quickmenu.section.radial": "ラジアルメニュー",
+  "text.config.quickmenu.option.radialKeyAllowModifiers": "修飾キー付きでラジアルキーを許可",
   "text.config.quickmenu.option.radialMaxItems": "1ページあたりの最大数",
   "text.config.quickmenu.option.radialDisplayMode": "表示モード",
   "text.config.quickmenu.option.radialDisplayMode.value.static": "静的",
@@ -111,7 +128,18 @@
   "text.config.quickmenu.option.radialDeadZoneRadius": "デッドゾーン半径",
   "text.config.quickmenu.option.radialCloseOnAction": "実行時に閉じる",
   "text.config.quickmenu.section.macro": "マクロ",
-  "text.config.quickmenu.option.macroMaxStepsPerTick": "1ティックあたりの最大ステップ数",
-  "text.config.quickmenu.option.macroMaxRunSeconds": "最大実行時間 (秒)",
-  "text.config.quickmenu.option.macroMaxNesting": "最大ネスト深さ"
+  "text.config.quickmenu.option.macroMaxStepsPerTick": "1 スライスあたりの Lua 命令数上限",
+  "text.config.quickmenu.option.macroMaxRunSeconds": "最大実行時間 (秒、0 = 無制限)",
+  "text.config.quickmenu.option.chatCooldownSeconds": "チャット送信の間隔 (秒, 0で無効)",
+
+  "quickmenu.macro.error.line": "行 %s: %s",
+  "quickmenu.macro.error.plain": "Lua エラー: %s",
+
+  "quickmenu.macro.msg.parse_failed": "マクロの解析エラー: %s",
+  "quickmenu.macro.msg.run_limit": "マクロ「%s」が実行時間上限を超えたため強制停止しました",
+  "quickmenu.macro.msg.runtime_error": "マクロ「%s」エラー: %s",
+  "quickmenu.macro.msg.emergency_stop": "マクロをすべて停止しました",
+  "quickmenu.macro.msg.passive_error": "マクロ「%s」のパッシブ条件でエラーが発生したため解除しました: %s",
+  "quickmenu.macro.msg.passive_limit": "パッシブ条件の上限に達したため、新しい qm.passive を無視しました",
+  "quickmenu.macro.msg.passive_stop": "マクロ「%s」のパッシブ条件が解除されたため、実行中のマクロを停止しました"
 }

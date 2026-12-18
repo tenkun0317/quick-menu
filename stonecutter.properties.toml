@@ -1,49 +1,59 @@
 mod.id = "quickmenu"
 mod.name = "Quick Menu (Renewed)"
 mod.group = "xyz.inorganic.quickmenu"
-mod.version = "2.4.0"
+mod.version = "2.5.0"
 
-deps.fabric_loader = "0.19.3"
-loomx.loom_version = "1.17-SNAPSHOT"
+deps.fabric_loader = "0.20.1"
+loomx.loom_version = "1.19-SNAPSHOT"
 
 deps.gson = "2.11.0"
 
 ["26.1"]
-mod.mc_compat = ">=26.1"
+mod.mc_compat = ">=26.1 <26.2"
 mod.mc_releases = ["26.1"]
 
-deps.fabric_api = "0.155.2+26.1.2"
-deps.key_mapping_api = "fabric-key-mapping-api-v1:2.0.5+e2bdee78f5"
-deps.yacl = "3.9.6+26.1-fabric"
-deps.mod_menu = "18.0.0"
-deps.fabric_language_kotlin = "1.13.13+kotlin.2.4.10"
+deps.fabric_api = "0.155.5+26.1.2"
+deps.key_mapping_api = "fabric-key-mapping-api-v1:2.0.4+e2bdee784c"
+deps.yacl = "3.9.12+26.1-fabric"
+deps.mod_menu = "18.0.2"
+deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"
 
 ["26.2"]
-mod.mc_compat = ">=26.2"
+mod.mc_compat = ">=26.2 <26.3"
 mod.mc_releases = ["26.2"]
 
-deps.fabric_api = "0.155.2+26.2"
-deps.key_mapping_api = "fabric-key-mapping-api-v1:2.0.5+e2bdee78f5"
-deps.yacl = "3.9.6+26.2-fabric"
-deps.mod_menu = "20.0.1"
-deps.fabric_language_kotlin = "1.13.13+kotlin.2.4.10"
+deps.fabric_api = "0.161.2+26.2"
+deps.key_mapping_api = "fabric-key-mapping-api-v1:2.0.6+e2bdee789e"
+deps.yacl = "3.9.12+26.2-fabric"
+deps.mod_menu = "20.0.5"
+deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"
 
 ["26.3"]
 mod.mc_compat = ">=26.3 <26.4"
 mod.mc_releases = ["26.3"]
 
-deps.fabric_api = "0.160.7+26.3"
-deps.key_mapping_api = "fabric-key-mapping-api-v1:2.0.8+3434d6d95d"
-deps.yacl = "3.9.6+26.3-fabric"
-deps.mod_menu = "21.0.0-beta.1"
-deps.fabric_language_kotlin = "1.13.13+kotlin.2.4.10"
+deps.fabric_api = "0.169.4+26.3"
+deps.key_mapping_api = "fabric-key-mapping-api-v1:2.1.2+eef706a05d"
+deps.yacl = "3.9.12+26.3-fabric"
+deps.mod_menu = "21.0.3"
+deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"
+
+["26.4"]
+mod.mc_compat = ">=26.4 <26.5"
+mod.mc_releases = ["26.4"]
+
+deps.fabric_api = "0.169.5+26.4.1"
+deps.key_mapping_api = "fabric-key-mapping-api-v1:2.1.4+438221026b"
+deps.yacl = "3.9.12+26.4-fabric"
+deps.mod_menu = "22.0.0-rc.1"
+deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"
 
 ["1.21.11"]
-mod.mc_compat = ">=1.21.11"
+mod.mc_compat = ">=1.21.11 <26"
 mod.mc_releases = ["1.21.11"]
 
-deps.fabric_api = "0.141.5+1.21.11"
+deps.fabric_api = "0.141.7+1.21.11"
 deps.key_mapping_api = "fabric-key-binding-api-v1:1.1.7+4fc5413f3e"
 deps.yacl = "3.8.2+1.21.11-fabric"
-deps.mod_menu = "17.0.1-beta.1"
-deps.fabric_language_kotlin = "1.13.13+kotlin.2.4.10"
+deps.mod_menu = "17.0.1"
+deps.fabric_language_kotlin = "1.14.4+kotlin.2.5.0"

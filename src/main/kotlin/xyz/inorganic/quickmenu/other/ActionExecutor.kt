@@ -12,18 +12,21 @@ object ActionExecutor {
         var index = 0
         var remainingTicks = 0
         val heldKeys = mutableSetOf<String>()
+        var looping = false
+        var completedPasses = 0
     }
 
     private val executions = mutableListOf<Execution>()
 
-    fun submit(button: ActionButtonData) {
+    fun submit(button: ActionButtonData, looping: Boolean = false) {
         val removed = executions.filter { it.button === button }
         executions.removeAll { it.button === button }
         removed.forEach { releaseHeld(it) }
         val exec = Execution(button)
+        exec.looping = looping
         executions.add(exec)
         runForward(exec)
-        if (exec.index >= button.actions.size) {
+        if (exec.index >= button.actions.size && !looping) {
             executions.remove(exec)
             releaseHeld(exec)
         }
@@ -35,10 +38,14 @@ object ActionExecutor {
             val exec = iterator.next()
             if (exec.remainingTicks > 0) {
                 exec.remainingTicks--
+            } else if (exec.looping && exec.index >= exec.button.actions.size) {
+                exec.index = 0
+                exec.completedPasses++
+                runForward(exec)
             } else {
                 runForward(exec)
             }
-            if (exec.index >= exec.button.actions.size) {
+            if (exec.index >= exec.button.actions.size && !exec.looping) {
                 iterator.remove()
                 releaseHeld(exec)
             }
@@ -77,7 +84,9 @@ object ActionExecutor {
                 }
             } else {
                 if (action is MacroActionData) {
-                    MacroExecutor.toggle(exec.button, action)
+                    if (exec.completedPasses == 0 || !MacroExecutor.isRunning(exec.button)) {
+                        MacroExecutor.toggle(exec.button, action)
+                    }
                     continue
                 }
                 action.run()

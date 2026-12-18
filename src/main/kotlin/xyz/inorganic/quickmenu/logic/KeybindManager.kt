@@ -2,9 +2,13 @@ package xyz.inorganic.quickmenu.logic
 
 import net.minecraft.client.Minecraft
 import xyz.inorganic.quickmenu.QuickMenu
+import xyz.inorganic.quickmenu.data.ActionKeybind
 import xyz.inorganic.quickmenu.data.ActionKeyCodes
+import xyz.inorganic.quickmenu.data.ExecutionMode
+import xyz.inorganic.quickmenu.data.KeybindMatch
 import xyz.inorganic.quickmenu.mixins.KeyBindingMixin
 import xyz.inorganic.quickmenu.macros.MacroExecutor
+import xyz.inorganic.quickmenu.macros.MacroUseHold
 import xyz.inorganic.quickmenu.other.ActionButtonDataHandler
 import xyz.inorganic.quickmenu.other.ActionExecutor
 import xyz.inorganic.quickmenu.other.KeybindHandler
@@ -19,7 +23,8 @@ object KeybindManager {
     private val MODIFIER_KEY_CODES = setOf(
         GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL,
         GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT,
-        GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT
+        GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT,
+        GLFW.GLFW_KEY_F3
     )
 
     private var menuKeyPressed = false
@@ -32,14 +37,15 @@ object KeybindManager {
         handleMenuKey(client)
         handleRadialKey(client)
         handleMacroStopKey(client)
+        ActionButtonDataHandler.onClientTick(client)
         
-        if (client.gui.screen() == null) {
-            handleActionKeys(client)
-        }
+        handleActionKeys(client)
 
         KeybindHandler.runQueue()
 
         ActionExecutor.advance()
+
+        MacroUseHold.update(client.player)
 
         MacroExecutor.advanceAll()
     }
@@ -55,15 +61,17 @@ object KeybindManager {
     private fun handleMenuKey(client: Minecraft) {
         val rawKey = (ModKeybindings.menuOpenKeybinding as KeyBindingMixin).key
         val isDown = isBindDown(client, rawKey)
+        val allowModifiers = QuickMenu.CONFIG.menuKeyAllowModifiers
 
         if (QuickMenu.CONFIG.menuOpenMode == ModConfig.MenuOpenMode.HOLD) {
             if (isDown) {
-                if (client.gui.screen() == null && !isModifierHeld(rawKey, client)) {
+                if (client.gui.screen() == null && (allowModifiers || !isModifierHeld(rawKey, client))) {
                     client.gui.setScreen(MainUI())
                     menuOpenedByHold = true
                 }
             } else if (menuOpenedByHold) {
                 if (client.gui.screen() is MainUI) {
+                    (client.gui.screen() as MainUI).runHoveredAction()
                     client.gui.setScreen(null)
                 }
                 menuOpenedByHold = false
@@ -76,7 +84,7 @@ object KeybindManager {
                 menuKeyPressed = true
                 if (client.gui.screen() is MainUI) {
                     client.gui.setScreen(null)
-                } else if (client.gui.screen() == null && !isModifierHeld(rawKey, client)) {
+                } else if (client.gui.screen() == null && (allowModifiers || !isModifierHeld(rawKey, client))) {
                     client.gui.setScreen(MainUI())
                 }
             }
@@ -88,9 +96,10 @@ object KeybindManager {
     private fun handleRadialKey(client: Minecraft) {
         val rawKey = (ModKeybindings.radialOpenKeybinding as KeyBindingMixin).key
         val isDown = isBindDown(client, rawKey)
+        val allowModifiers = QuickMenu.CONFIG.radialKeyAllowModifiers
 
         if (isDown) {
-            if (!radialKeyPressed && client.gui.screen() == null && !isModifierHeld(rawKey, client)) {
+            if (!radialKeyPressed && client.gui.screen() == null && (allowModifiers || !isModifierHeld(rawKey, client))) {
                 client.gui.setScreen(RadialMenuUI())
             }
             radialKeyPressed = true
@@ -133,46 +142,50 @@ object KeybindManager {
     }
 
     private fun handleActionKeys(client: Minecraft) {
+        val screenOpen = client.gui.screen() != null
+
         ActionButtonDataHandler.actions.forEach { actionData ->
-            var shouldRun = false
-            val keybind = actionData.keybind
-            
-            if (keybind.size >= 4) {
-                if (keybind[3] == 0) {
-                    actionData.getKey()?.let { key ->
-                        if (InputConstants.isKeyDown(client.window, key.value)) {
-                            val mods = keybind[2]
-                            val reqCtrl = (mods and ActionKeyCodes.MOD_CONTROL != 0)
-                            val reqShift = (mods and ActionKeyCodes.MOD_SHIFT != 0)
-                            val reqAlt = (mods and ActionKeyCodes.MOD_ALT != 0)
-                            
-                            val isCtrlDown = InputConstants.isKeyDown(client.window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(client.window, GLFW.GLFW_KEY_RIGHT_CONTROL)
-                            val isShiftDown = InputConstants.isKeyDown(client.window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(client.window, GLFW.GLFW_KEY_RIGHT_SHIFT)
-                            val isAltDown = InputConstants.isKeyDown(client.window, GLFW.GLFW_KEY_LEFT_ALT) || InputConstants.isKeyDown(client.window, GLFW.GLFW_KEY_RIGHT_ALT)
-                            
-                            if (reqCtrl == isCtrlDown && reqShift == isShiftDown && reqAlt == isAltDown) {
-                                if (!actionData.keyPressed) shouldRun = true
-                                actionData.keyPressed = true
-                            } else {
-                                actionData.keyPressed = false
-                            }
-                        } else {
-                            actionData.keyPressed = false
-                        }
-                    }
-                } else {
-                    val pressed = ActionKeyCodes.isMouseButtonDown(client, keybind[0])
-                    if (pressed) {
-                        if (!actionData.keyPressed) shouldRun = true
-                        actionData.keyPressed = true
-                    } else {
-                        actionData.keyPressed = false
-                    }
-                }
+            val binds = actionData.allKeybinds().mapNotNull { ActionKeybind.fromList(it) }
+            if (binds.isEmpty()) {
+                actionData.keyPressed = false
+                return@forEach
             }
 
-            if (shouldRun) {
-                actionData.run(isKeybind = true)
+            val down = when (actionData.keybindMatch) {
+                KeybindMatch.ANY -> binds.any { it.isDown(client, actionData.ignoreModifiers) }
+                KeybindMatch.ALL -> binds.all { it.isDown(client, actionData.ignoreModifiers) }
+            }
+            val wasPressed = actionData.keyPressed
+            actionData.keyPressed = down
+
+            val shouldRun = down && !wasPressed
+
+            when (actionData.executionMode) {
+                ExecutionMode.RUN_ONCE -> {
+                    if (shouldRun && !screenOpen) {
+                        actionData.run(isKeybind = true)
+                    }
+                }
+                ExecutionMode.WHILE_HELD -> {
+                    if (shouldRun && !screenOpen) {
+                        actionData.run(isKeybind = true, looping = true)
+                    }
+                    if (!down && wasPressed) {
+                        actionData.toggleActive = false
+                        ActionExecutor.cancel(actionData)
+                    }
+                }
+                ExecutionMode.TOGGLE -> {
+                    if (shouldRun && !screenOpen) {
+                        if (actionData.toggleActive) {
+                            actionData.toggleActive = false
+                            ActionExecutor.cancel(actionData)
+                        } else {
+                            actionData.toggleActive = true
+                            actionData.run(isKeybind = true, looping = true)
+                        }
+                    }
+                }
             }
         }
     }

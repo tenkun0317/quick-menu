@@ -4,7 +4,9 @@
 	"compatibilityLevel": "${java}",
 	"client": [
       "KeyBindingMixin",
-      "KeyMappingHeldKeysMixin"
+      "KeyMappingHeldKeysMixin",
+      "MultiPlayerGameModeMixin",
+      "NetworkCaptureMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

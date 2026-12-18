@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     id("dev.kikugie.stonecutter")
 }
 
@@ -9,7 +9,7 @@ stonecutter parameters {
     swaps["minecraft"] = "\"${node.metadata.version}\";"
 
     replacements {
-        if (current.version == "26.3") {
+        if (current.version == "26.3" || current.version == "26.4") {
             string(true) {
                 replace("import org.lwjgl.glfw.GLFW", "import com.mojang.blaze3d.platform.InputConstants as GLFW")
                 replace("InputConstants.Type.KEYSYM", "InputConstants.Type.KEYBOARD")
@@ -30,17 +30,43 @@ stonecutter parameters {
                 replace("private const val SDL_INPUT = false", "private const val SDL_INPUT = true")
             }
         }
-        string(current.version == "26.1" || current.version == "1.21.11") {
-            replace("?.gui?.setScreen(", "?.setScreen(")
-            replace(".gui.setScreen(", ".setScreen(")
-            replace("client.gui.screen()", "client.screen")
+        if (current.version == "26.4") {
+            string(true) {
+                replace("level.getBiome(pos)", "level.getBiome(pos.x, pos.y, pos.z)")
+                replace("override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {", "override fun extractRenderState(graphics: GuiGraphicsExtractor) {\n        val mouseX = graphics.mouseX()\n        val mouseY = graphics.mouseY()")
+                replace("override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {", "override fun extractContents(graphics: GuiGraphicsExtractor) {\n        val mouseX = graphics.mouseX()\n        val mouseY = graphics.mouseY()")
+                replace("super.extractRenderState(graphics, mouseX, mouseY, delta)", "super.extractRenderState(graphics)")
+            }
         }
-        string(current.version == "1.21.11") {
-            replace("net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper", "net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper")
-            replace("KeyMappingHelper.registerKeyMapping(", "KeyBindingHelper.registerKeyBinding(")
-            replace("override fun extractRenderState(graphics: GuiGraphicsExtractor", "override fun render(graphics: GuiGraphics")
-            replace("super.extractRenderState(graphics: GuiGraphicsExtractor", "super.render(graphics: GuiGraphics")
-            replace("super.extractRenderState(", "super.render(")
+        if (current.version == "26.4") {
+            string(true) {
+                replace("finishButton.visible = false", "finishButton.isVisible = false")
+                replace("cancelButton.visible = false", "cancelButton.isVisible = false")
+                replace("finishButton.visible = true", "finishButton.isVisible = true")
+                replace("cancelButton.visible = true", "cancelButton.isVisible = true")
+                replace("(child as? AbstractWidget)?.visible = false", "(child as? AbstractWidget)?.isVisible = false")
+                replace("(child as? AbstractWidget)?.visible = true", "(child as? AbstractWidget)?.isVisible = true")
+            }
+        }
+        if (current.version == "26.1" || current.version == "1.21.11") {
+            string(true) {
+                replace("?.gui?.setScreen(", "?.setScreen(")
+                replace(".gui.setScreen(", ".setScreen(")
+                replace("client.gui.screen()", "client.screen")
+            }
+        }
+        if (current.version == "1.21.11") {
+            string(true) {
+                replace("level.defaultClockTime", "level.dayTime")
+                replace("client.player?.sendSystemMessage(Component.literal(text))", "client.player?.displayClientMessage(Component.literal(text), false)")
+                replace("player()?.sendOverlayMessage(Component.literal(text))", "player()?.displayClientMessage(Component.literal(text), true)")
+                replace("import net.minecraft.world.inventory.ContainerInput", "import net.minecraft.world.inventory.ClickType")
+                replace("handleContainerInput(", "handleInventoryMouseClick(")
+                replace("ContainerInput.PICKUP", "ClickType.PICKUP")
+                replace("net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper", "net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper")
+                replace("KeyMappingHelper.registerKeyMapping(", "KeyBindingHelper.registerKeyBinding(")
+                replace("override fun extractRenderState(graphics: ", "override fun render(graphics: ")
+                replace("super.extractRenderState(", "super.render(")
             replace("GuiGraphicsExtractor", "GuiGraphics")
             replace("extractContents", "renderContents")
             replace("graphics.centeredText(", "graphics.drawCenteredString(")
@@ -57,7 +83,8 @@ stonecutter parameters {
             replace("""minecraft?.player?.sendSystemMessage(Component.translatable("menu.main.import.success", result.count))""", """minecraft?.player?.displayClientMessage(Component.translatable("menu.main.import.success", result.count), false)""")
             replace("""minecraft?.player?.sendSystemMessage(Component.translatable("menu.main.import.failure", result.reason))""", """minecraft?.player?.displayClientMessage(Component.translatable("menu.main.import.failure", result.reason), false)""")
             replace("""client.player?.sendSystemMessage(Component.literal("Ran action \"${'$'}name\""))""", """client.player?.displayClientMessage(Component.literal("Ran action \"${'$'}name\""), false)""")
-            replace("""client.player?.sendSystemMessage(Component.literal("[QuickMenu] ${'$'}text"))""", """client.player?.displayClientMessage(Component.literal("[QuickMenu] ${'$'}text"), false)""")
+            replace("""client.player?.sendSystemMessage(Component.literal("[QuickMenu] ").append(text))""", """client.player?.displayClientMessage(Component.literal("[QuickMenu] ").append(text), false)""")
+            }
         }
     }
 }

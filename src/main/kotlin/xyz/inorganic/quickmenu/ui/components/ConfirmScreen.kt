@@ -1,4 +1,4 @@
-package xyz.inorganic.quickmenu.ui.components
+﻿package xyz.inorganic.quickmenu.ui.components
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button

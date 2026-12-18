@@ -59,6 +59,21 @@ class ModMenuIntegration : ModMenuApi {
                     .binding(false, { config.hideEditIcon }, { config.hideEditIcon = it })
                     .build())
                 .option(Option.createBuilder<Boolean>()
+                    .name(Component.translatable("text.config.quickmenu.option.rememberEditMode"))
+                    .controller { BooleanControllerBuilder.create(it) }
+                    .binding(false, { config.rememberEditMode }, { config.rememberEditMode = it })
+                    .build())
+                .option(Option.createBuilder<Boolean>()
+                    .name(Component.translatable("text.config.quickmenu.option.saveOnEscape"))
+                    .controller { BooleanControllerBuilder.create(it) }
+                    .binding(false, { config.saveOnEscape }, { config.saveOnEscape = it })
+                    .build())
+                .option(Option.createBuilder<Boolean>()
+                    .name(Component.translatable("text.config.quickmenu.option.menuKeyAllowModifiers"))
+                    .controller { BooleanControllerBuilder.create(it) }
+                    .binding(false, { config.menuKeyAllowModifiers }, { config.menuKeyAllowModifiers = it })
+                    .build())
+                .option(Option.createBuilder<Boolean>()
                     .name(Component.translatable("text.config.quickmenu.option.keepNavigationHistory"))
                     .controller { BooleanControllerBuilder.create(it) }
                     .binding(false, { config.keepNavigationHistory }, { config.keepNavigationHistory = it })
@@ -92,9 +107,22 @@ class ModMenuIntegration : ModMenuApi {
                     }
                     .binding(ModConfig.ImportMode.ASK, { config.defaultImportMode }, { config.defaultImportMode = it })
                     .build())
+                .option(Option.createBuilder<ModConfig.StorageScope>()
+                    .name(Component.translatable("text.config.quickmenu.option.storageScope"))
+                    .controller { opt ->
+                        EnumControllerBuilder.create(opt)
+                            .enumClass(ModConfig.StorageScope::class.java)
+                    }
+                    .binding(ModConfig.StorageScope.GLOBAL, { config.storageScope }, { config.storageScope = it })
+                    .build())
                 .build())
             .category(ConfigCategory.createBuilder()
                 .name(Component.translatable("text.config.quickmenu.section.radial"))
+                .option(Option.createBuilder<Boolean>()
+                    .name(Component.translatable("text.config.quickmenu.option.radialKeyAllowModifiers"))
+                    .controller { BooleanControllerBuilder.create(it) }
+                    .binding(false, { config.radialKeyAllowModifiers }, { config.radialKeyAllowModifiers = it })
+                    .build())
                 .option(Option.createBuilder<Int>()
                     .name(Component.translatable("text.config.quickmenu.option.radialMaxItems"))
                     .controller { opt ->
@@ -145,25 +173,25 @@ class ModMenuIntegration : ModMenuApi {
                             .min(100)
                             .max(1000000)
                     }
-                    .binding(10000, { config.macroMaxStepsPerTick }, { config.macroMaxStepsPerTick = it })
+                    .binding(100000, { config.macroMaxStepsPerTick }, { config.macroMaxStepsPerTick = it })
                     .build())
                 .option(Option.createBuilder<Int>()
                     .name(Component.translatable("text.config.quickmenu.option.macroMaxRunSeconds"))
                     .controller { opt ->
                         IntegerFieldControllerBuilder.create(opt)
-                            .min(1)
+                            .min(0)
                             .max(300)
                     }
-                    .binding(10, { config.macroMaxRunSeconds }, { config.macroMaxRunSeconds = it })
+                    .binding(0, { config.macroMaxRunSeconds }, { config.macroMaxRunSeconds = it })
                     .build())
                 .option(Option.createBuilder<Int>()
-                    .name(Component.translatable("text.config.quickmenu.option.macroMaxNesting"))
+                    .name(Component.translatable("text.config.quickmenu.option.chatCooldownSeconds"))
                     .controller { opt ->
-                        IntegerFieldControllerBuilder.create(opt)
-                            .min(1)
-                            .max(100)
+                        IntegerSliderControllerBuilder.create(opt)
+                            .range(0, 30)
+                            .step(1)
                     }
-                    .binding(16, { config.macroMaxNesting }, { config.macroMaxNesting = it })
+                    .binding(1, { config.chatCooldownSeconds }, { config.chatCooldownSeconds = it })
                     .build())
                 .build())
             .build()

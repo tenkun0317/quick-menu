@@ -1,4 +1,4 @@
-{
+﻿{
   "key.category.quickmenu.main": "quickmenu",
   "key.quickmenu.open": "打开 quickmenu",
   "key.quickmenu.move_modifier": "移动修饰键",
@@ -78,6 +78,9 @@
   "text.config.quickmenu.option.menuOpenMode.value.toggle": "切换",
   "text.config.quickmenu.option.menuOpenMode.value.hold": "按住",
   "text.config.quickmenu.option.hideEditIcon": "隐藏编辑图标",
+  "text.config.quickmenu.option.rememberEditMode": "记住编辑模式",
+  "text.config.quickmenu.option.saveOnEscape": "按ESC关闭时保存",
+  "text.config.quickmenu.option.menuKeyAllowModifiers": "允许带修饰键打开菜单",
   "text.config.quickmenu.option.keepNavigationHistory": "保留文件夹导航",
   "text.config.quickmenu.option.moveModifier": "移动按钮修饰键",
   "text.config.quickmenu.option.deleteModifier": "删除按钮修饰键",
@@ -99,10 +102,27 @@
   "text.config.quickmenu.option.importMode.value.merge_by_name": "按名称合并+添加",
   "text.config.quickmenu.option.importMode.value.add_only": "仅添加",
 
+  "text.config.quickmenu.option.storageScope": "数据存储范围",
+  "text.config.quickmenu.option.storageScope.value.global": "全局",
+  "text.config.quickmenu.option.storageScope.value.server": "按服务器",
+  "text.config.quickmenu.option.storageScope.value.world": "按世界",
+
+  "quickmenu.macro.editor.more_errors": "还有 %s 个错误",
+
   "menu.radial.title": "快速菜单 (径向)",
   "menu.editor.property.radial": "径向",
+  "menu.editor.property.runmode": "执行模式",
+  "menu.editor.capture_key": "直接按键输入",
+  "menu.editor.tooltip.match_any": "按下任一注册按键时触发",
+  "menu.editor.tooltip.match_all": "仅当所有注册按键同时按住时触发 (如 Z+X)",
+  "menu.editor.tooltip.mods_strict": "仅在不按 Ctrl/Shift/Alt 时触发",
+  "menu.editor.tooltip.mods_ignore": "按住 Ctrl/Shift/Alt 时也会触发",
+  "menu.editor.tooltip.run_once": "按下按键时执行一次",
+  "menu.editor.tooltip.run_while_held": "按住期间重复执行，松开后强制停止",
+  "menu.editor.tooltip.run_toggle": "重复执行直到再次按键，再次按下时强制停止",
 
   "text.config.quickmenu.section.radial": "径向菜单",
+  "text.config.quickmenu.option.radialKeyAllowModifiers": "允许带修饰键打开径向菜单",
   "text.config.quickmenu.option.radialMaxItems": "每页最大数量",
   "text.config.quickmenu.option.radialDisplayMode": "显示模式",
   "text.config.quickmenu.option.radialDisplayMode.value.static": "静态",
@@ -111,7 +131,18 @@
   "text.config.quickmenu.option.radialDeadZoneRadius": "死区半径",
   "text.config.quickmenu.option.radialCloseOnAction": "运行时关闭",
   "text.config.quickmenu.section.macro": "宏",
-  "text.config.quickmenu.option.macroMaxStepsPerTick": "每游戏刻最大步数",
-  "text.config.quickmenu.option.macroMaxRunSeconds": "最大运行时间 (秒)",
-  "text.config.quickmenu.option.macroMaxNesting": "最大嵌套深度"
+  "text.config.quickmenu.option.macroMaxStepsPerTick": "每次恢复的 Lua 指令数上限",
+  "text.config.quickmenu.option.macroMaxRunSeconds": "最大运行时间 (秒，0 = 无限制)",
+  "text.config.quickmenu.option.chatCooldownSeconds": "聊天发送间隔 (秒, 0为禁用)",
+
+  "quickmenu.macro.error.line": "第 %s 行: %s",
+  "quickmenu.macro.error.plain": "Lua 错误: %s",
+
+  "quickmenu.macro.msg.parse_failed": "宏解析错误: %s",
+  "quickmenu.macro.msg.run_limit": "宏「%s」超过运行时间上限，已强制停止",
+  "quickmenu.macro.msg.runtime_error": "宏「%s」错误: %s",
+  "quickmenu.macro.msg.emergency_stop": "已停止所有宏",
+  "quickmenu.macro.msg.passive_error": "宏「%s」的被动条件出错，已解除: %s",
+  "quickmenu.macro.msg.passive_limit": "被动条件数量已达上限，忽略新的 qm.passive",
+  "quickmenu.macro.msg.passive_stop": "宏「%s」的被动条件已解除，运行中的宏已停止"
 }

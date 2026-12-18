@@ -1,4 +1,4 @@
-package xyz.inorganic.quickmenu.ui
+﻿package xyz.inorganic.quickmenu.ui
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import xyz.inorganic.quickmenu.macros.MacroError
 import xyz.inorganic.quickmenu.macros.MacroExecutor
-import xyz.inorganic.quickmenu.macros.MacroParser
+import xyz.inorganic.quickmenu.macros.lua.MacroCompiler
 
 class TextMacroEditorUI(
     initialScript: String,
@@ -17,7 +17,7 @@ class TextMacroEditorUI(
     var previousScreen: Screen? = null
 
     private var scriptText = initialScript
-    private var lastErrors: List<MacroError> = MacroParser.parse(initialScript).second
+    private var lastErrors: List<MacroError> = MacroCompiler.checkSyntax(initialScript)
 
     private var menuX = 0
     private var menuY = 0
@@ -37,7 +37,7 @@ class TextMacroEditorUI(
         box.setValue(scriptText)
         box.setValueListener { text ->
             scriptText = text
-            lastErrors = MacroParser.parse(text).second
+            lastErrors = MacroCompiler.checkSyntax(text)
         }
         addRenderableWidget(box)
 
@@ -45,7 +45,7 @@ class TextMacroEditorUI(
             if (MacroExecutor.testRunning()) {
                 MacroExecutor.stopTest()
             } else {
-                lastErrors = MacroParser.parse(scriptText).second
+                lastErrors = MacroCompiler.checkSyntax(scriptText)
                 MacroExecutor.testRun(scriptText)
             }
         }.pos(menuX + 10, menuY + 180).size(80, 20).build()
@@ -74,8 +74,13 @@ class TextMacroEditorUI(
 
         runButton.message = Component.literal(if (MacroExecutor.testRunning()) "⏸ Stop" else "▶ Run")
 
-        lastErrors.take(3).forEachIndexed { i, err ->
-            graphics.text(font, Component.literal(err.displayString()), menuX + 10, menuY + 208 + i * 10, 0xFFFF5555.toInt(), true)
+        val maxShown = 2
+        lastErrors.take(maxShown).forEachIndexed { i, err ->
+            graphics.text(font, err.toComponent(), menuX + 10, menuY + 208 + i * 10, 0xFFFF5555.toInt(), true)
+        }
+        if (lastErrors.size > maxShown) {
+            val more = Component.translatable("quickmenu.macro.editor.more_errors", lastErrors.size - maxShown)
+            graphics.text(font, more, menuX + 10, menuY + 208 + maxShown * 10, 0xFFFF5555.toInt(), true)
         }
 
         super.extractRenderState(graphics, mouseX, mouseY, delta)

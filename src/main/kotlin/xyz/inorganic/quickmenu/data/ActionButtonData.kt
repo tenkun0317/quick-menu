@@ -1,6 +1,5 @@
 package xyz.inorganic.quickmenu.data
 
-import com.mojang.blaze3d.platform.InputConstants
 import org.lwjgl.glfw.GLFW
 import net.minecraft.client.Minecraft
 import net.minecraft.core.registries.BuiltInRegistries
@@ -21,9 +20,14 @@ class ActionButtonData(
     keybind: MutableList<Int> = mutableListOf(),
     var isFolder: Boolean = false,
     var children: MutableList<ActionButtonData> = mutableListOf(),
-    var registeredForRadial: Boolean = false
+    var registeredForRadial: Boolean = false,
+    var executionMode: ExecutionMode = ExecutionMode.RUN_ONCE,
+    var extraKeybinds: MutableList<MutableList<Int>> = mutableListOf(),
+    var ignoreModifiers: Boolean = false,
+    var keybindMatch: KeybindMatch = KeybindMatch.ANY
 ) {
     var keyPressed = false
+    var toggleActive = false
 
     var iconString: String? = null
     var customModelDataString: String? = null
@@ -55,18 +59,16 @@ class ActionButtonData(
 
     var keybind: MutableList<Int> = keybind
 
+    fun allKeybinds(): List<List<Int>> =
+        (listOf(keybind) + extraKeybinds).filter { it.size >= 4 }
+
     internal fun setIconFromLoad(icon: ItemStack, iconStr: String?, cmdStr: String?) {
         this._icon = icon
         this.iconString = iconStr
         this.customModelDataString = cmdStr
     }
 
-    fun getKey(): InputConstants.Key? {
-        if (keybind.size < 4) return null
-        return InputConstants.Type.KEYSYM.getOrCreate(ActionKeyCodes.toNativeKey(keybind[0]))
-    }
-
-    fun run(isKeybind: Boolean = false) {
+    fun run(isKeybind: Boolean = false, looping: Boolean = false) {
         if (isFolder && !isKeybind) return
 
         RecentActions.record(name)
@@ -78,7 +80,7 @@ class ActionButtonData(
             client.player?.sendSystemMessage(Component.literal("Ran action \"$name\""))
         }
 
-        ActionExecutor.submit(this)
+        ActionExecutor.submit(this, looping)
     }
 
     class CustomModelDataValues(cmdStr: String) {

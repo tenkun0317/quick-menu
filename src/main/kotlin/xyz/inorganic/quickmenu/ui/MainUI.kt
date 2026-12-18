@@ -1,4 +1,4 @@
-package xyz.inorganic.quickmenu.ui
+﻿package xyz.inorganic.quickmenu.ui
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.components.EditBox
@@ -16,6 +16,7 @@ import xyz.inorganic.quickmenu.data.ActionButtonData
 import xyz.inorganic.quickmenu.data.ActionKeyCodes
 import xyz.inorganic.quickmenu.macros.MacroExecutor
 import xyz.inorganic.quickmenu.other.ActionButtonDataHandler
+import xyz.inorganic.quickmenu.other.ActionExecutor
 import xyz.inorganic.quickmenu.other.ImportExportManager
 import xyz.inorganic.quickmenu.other.ModConfig
 import xyz.inorganic.quickmenu.other.ModKeybindings
@@ -31,6 +32,10 @@ import kotlin.math.ceil
 
 class MainUI : Screen(Component.translatable("menu.main.title")) {
     var editMode = false
+
+    companion object {
+        private var savedEditMode = false
+    }
     private var isSearching = false
     private var menuX = 0
     private var menuY = 0
@@ -43,6 +48,8 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
     private val buttonDataMap = mutableMapOf<QuickMenuButton, ActionButtonData>()
     private var firstInit = true
     private var suppressNextChar = false
+    private var lastMouseX = 0
+    private var lastMouseY = 0
 
     private val scrollHandler = MenuScrollHandler(
         rowHeight = rowHeight,
@@ -54,6 +61,9 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
         val config = QuickMenu.CONFIG
 
         if (firstInit) {
+            if (QuickMenu.CONFIG.rememberEditMode) {
+                editMode = savedEditMode
+            }
             if (!config.keepNavigationHistory && !NavigationState.isAtRoot()) {
                 NavigationState.navigateRoot()
             }
@@ -86,6 +96,7 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
         if (!config.hideEditIcon) {
             addRenderableWidget(Button.builder(Component.literal(if (editMode) "×" else "✎")) {
                 editMode = !editMode
+                savedEditMode = editMode
                 rebuildWidgets()
             }.pos(currentToggleX, toggleButtonsY).size(18, 18).build())
             currentToggleX -= 20
@@ -201,6 +212,9 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
     }
 
     private fun runImportWithMode(raw: String, mode: ModConfig.ImportMode) {
+        if (mode == ModConfig.ImportMode.REPLACE_ALL) {
+            ActionExecutor.cancelAll()
+        }
         when (val result = ImportExportManager.applyImport(raw, mode)) {
             is ImportExportManager.Result.Success -> {
                 NavigationState.navigateRoot()
@@ -365,6 +379,8 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        lastMouseX = mouseX
+        lastMouseY = mouseY
         graphics.fill(menuX - 1, menuY - 1, menuX + menuWidth + 1, menuY + menuHeight + 1, 0x44000000.toInt())
         graphics.fill(menuX, menuY, menuX + menuWidth, menuY + menuHeight, 0xCC121212.toInt())
         renderThinBorder(graphics, menuX, menuY, menuWidth, menuHeight, 0x33FFFFFF.toInt())
@@ -423,12 +439,15 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
 
         if (!editMode) {
             buttonDataMap.forEach { (btn, data) ->
+                val xSize = 8
+                val xX = btn.x + btn.width - xSize + 1
+                val xY = btn.y + btn.height - xSize + 1
                 if (MacroExecutor.isRunning(data)) {
-                    val xSize = 8
-                    val xX = btn.x + btn.width - xSize + 1
-                    val xY = btn.y + btn.height - xSize + 1
                     graphics.fill(xX, xY, xX + xSize, xY + xSize, 0xFF33AA33.toInt())
                     graphics.text(font, "▶", xX + 1, xY, -1, false)
+                } else if (MacroExecutor.isArmed(data.name)) {
+                    graphics.fill(xX, xY, xX + xSize, xY + xSize, 0xFFCC8800.toInt())
+                    graphics.text(font, "◐", xX + 1, xY, -1, false)
                 }
             }
         }
@@ -540,6 +559,19 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
         graphics.fill(x + w - 1, y + 1, x + w, y + h - 1, color)
     }
 
+    fun runHoveredAction() {
+        if (editMode) return
+        for ((button, data) in buttonDataMap) {
+            if (button.isMouseOver(lastMouseX.toDouble(), lastMouseY.toDouble())) {
+                if (!data.isFolder) {
+                    data.run()
+                    if (QuickMenu.CONFIG.closeOnAction) minecraft?.gui?.setScreen(null)
+                }
+                return
+            }
+        }
+    }
+
     private fun handleLeftClick(data: ActionButtonData) {
         if (editMode) {
             if (isKeyMappingDown(ModKeybindings.deleteModifierKeybind)) {
@@ -609,6 +641,7 @@ class MainUI : Screen(Component.translatable("menu.main.title")) {
     }
 
     private fun performDelete(data: ActionButtonData) {
+        ActionExecutor.cancel(data)
         if (isSearching) {
             fun findAndDelete(list: MutableList<ActionButtonData>): Boolean {
                 if (list.remove(data)) return true

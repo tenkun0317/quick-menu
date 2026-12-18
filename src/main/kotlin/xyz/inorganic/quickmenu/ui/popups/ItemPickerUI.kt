@@ -1,4 +1,4 @@
-package xyz.inorganic.quickmenu.ui.popups
+﻿package xyz.inorganic.quickmenu.ui.popups
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox

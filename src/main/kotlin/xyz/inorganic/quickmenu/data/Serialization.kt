@@ -20,7 +20,11 @@ data class ActionButtonDataJSON(
     val keybind: List<Int> = emptyList(),
     val isFolder: Boolean = false,
     val children: List<ActionButtonDataJSON> = emptyList(),
-    val registeredForRadial: Boolean = false
+    val registeredForRadial: Boolean = false,
+    val executionMode: String? = null,
+    val keybinds: List<List<Int>> = emptyList(),
+    val ignoreModifiers: Boolean? = null,
+    val keybindMatch: String? = null
 ) {
     fun toActionButtonData(): ActionButtonData {
         val data = ActionButtonData(
@@ -29,7 +33,15 @@ data class ActionButtonDataJSON(
             isFolder = isFolder,
             registeredForRadial = registeredForRadial
         )
-        
+
+        val binds = if (keybinds.isNotEmpty()) keybinds else listOfNotNull(keybind.takeIf { it.size >= 4 })
+        if (binds.isNotEmpty()) {
+            data.keybind = binds.first().toMutableList()
+            data.extraKeybinds = binds.drop(1).map { it.toMutableList() }.toMutableList()
+        }
+        data.ignoreModifiers = ignoreModifiers ?: false
+        data.keybindMatch = KeybindMatch.fromId(keybindMatch)
+
         data.actions = actions.mapNotNull { actionList ->
             if (actionList.size < 2) return@mapNotNull null
             val type = actionList[0]
@@ -49,7 +61,9 @@ data class ActionButtonDataJSON(
         }
 
         data.children = children.map { it.toActionButtonData() }.toMutableList()
-        
+
+        data.executionMode = ExecutionMode.fromId(executionMode)
+
         return data
     }
 }
@@ -80,6 +94,10 @@ fun ActionButtonData.toJSON(): ActionButtonDataJSON {
         keybind = keybind.toList(),
         isFolder = isFolder,
         children = children.map { it.toJSON() },
-        registeredForRadial = registeredForRadial
+        registeredForRadial = registeredForRadial,
+        executionMode = if (executionMode != ExecutionMode.RUN_ONCE) executionMode.id else null,
+        keybinds = allKeybinds().let { if (it.size > 1) it else emptyList() },
+        ignoreModifiers = if (ignoreModifiers) true else null,
+        keybindMatch = if (keybindMatch != KeybindMatch.ANY) keybindMatch.id else null
     )
 }

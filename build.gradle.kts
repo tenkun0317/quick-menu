@@ -39,9 +39,18 @@ dependencies {
     modImplementation("maven.modrinth:1eAoo2KR:${yacl}")
     modImplementation("com.terraformersmc:modmenu:${modMenu}")
     implementation("com.google.code.gson:gson:${property("deps.gson")}")
+    implementation(include("org.luaj:luaj-jse:3.0.1")!!)
     if (sc.current.version == "1.21.11") {
         modImplementation(include("org.quiltmc.parsers:gson:0.2.1")!!)
     }
+
+    testImplementation(kotlin("test"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }
 
 loom {

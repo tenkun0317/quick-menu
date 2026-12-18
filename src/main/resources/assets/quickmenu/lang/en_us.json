@@ -1,4 +1,4 @@
-{
+﻿{
   "key.category.quickmenu.main": "Quick Menu",
   "key.quickmenu.open": "Open Menu",
   "key.quickmenu.move_modifier": "Move Button Modifier",
@@ -9,7 +9,6 @@
   "key.quickmenu.close_search": "Close Search",
   "key.quickmenu.radial_open": "Open Radial Menu",
   "key.quickmenu.macro_stop": "Stop All Macros",
-
 
   "menu.main.title": "Quick Menu",
   "menu.main.no_actions": "No actions created.",
@@ -50,7 +49,6 @@
   "menu.action_picker.select": " > ",
   "menu.keybind_picker.search": "Search keybinds...",
 
-
   "menu.editor.title": "Action Editor",
   "menu.macro_editor.title": "Macro Editor",
   "menu.editor.button.finish": "Finish",
@@ -65,7 +63,15 @@
   "menu.editor.property.custommodeldata": "Custom Model Data",
   "menu.editor.property.new_action": "New Action",
   "menu.editor.property.radial": "Radial",
-
+  "menu.editor.capture_key": "Capture a key directly",
+  "menu.editor.tooltip.match_any": "Fires when any registered keybind is pressed",
+  "menu.editor.tooltip.match_all": "Fires only while all registered keybinds are held (e.g. Z+X)",
+  "menu.editor.tooltip.mods_strict": "Only fires when Ctrl/Shift/Alt are not held",
+  "menu.editor.tooltip.mods_ignore": "Also fires while Ctrl/Shift/Alt are held",
+  "menu.editor.tooltip.run_once": "Runs once when the key is pressed",
+  "menu.editor.tooltip.run_while_held": "Repeats while the key is held; force-stops on release",
+  "menu.editor.tooltip.run_toggle": "Repeats until the key is pressed again; force-stops when toggled off",
+  "menu.editor.property.runmode": "Run Mode",
 
   "text.config.quickmenu.title": "Quick Menu Config",
 
@@ -79,6 +85,9 @@
   "text.config.quickmenu.option.menuOpenMode.value.toggle": "Toggle",
   "text.config.quickmenu.option.menuOpenMode.value.hold": "Hold",
   "text.config.quickmenu.option.hideEditIcon": "Hide Edit Icon",
+  "text.config.quickmenu.option.rememberEditMode": "Remember Edit Mode",
+  "text.config.quickmenu.option.saveOnEscape": "Save on ESC (Action Editor)",
+  "text.config.quickmenu.option.menuKeyAllowModifiers": "Allow Menu Key with Modifiers",
   "text.config.quickmenu.option.keepNavigationHistory": "Keep Folder Navigation",
   "text.config.quickmenu.option.moveModifier": "Move Button Modifier",
   "text.config.quickmenu.option.deleteModifier": "Delete Button Modifier",
@@ -99,9 +108,17 @@
   "text.config.quickmenu.option.importMode.value.merge_by_name": "Merge by Name",
   "text.config.quickmenu.option.importMode.value.add_only": "Add Only",
 
+  "text.config.quickmenu.option.storageScope": "Storage Scope",
+  "text.config.quickmenu.option.storageScope.value.global": "Global",
+  "text.config.quickmenu.option.storageScope.value.server": "Per Server",
+  "text.config.quickmenu.option.storageScope.value.world": "Per World",
+
+  "quickmenu.macro.editor.more_errors": "+%s more errors",
+
   "menu.radial.title": "Quick Menu (Radial)",
 
   "text.config.quickmenu.section.radial": "Radial Menu",
+  "text.config.quickmenu.option.radialKeyAllowModifiers": "Allow Radial Key with Modifiers",
   "text.config.quickmenu.option.radialMaxItems": "Max Items per Page",
   "text.config.quickmenu.option.radialDisplayMode": "Display Mode",
   "text.config.quickmenu.option.radialDisplayMode.value.static": "Static",
@@ -110,7 +127,18 @@
   "text.config.quickmenu.option.radialDeadZoneRadius": "Dead Zone Radius",
   "text.config.quickmenu.option.radialCloseOnAction": "Close on Action",
   "text.config.quickmenu.section.macro": "Macro",
-  "text.config.quickmenu.option.macroMaxStepsPerTick": "Max Steps per Tick",
-  "text.config.quickmenu.option.macroMaxRunSeconds": "Max Run Time (seconds)",
-  "text.config.quickmenu.option.macroMaxNesting": "Max Macro Nesting Depth"
+  "text.config.quickmenu.option.macroMaxStepsPerTick": "Lua Instruction Limit per Slice",
+  "text.config.quickmenu.option.macroMaxRunSeconds": "Max Run Time (seconds, 0 = unlimited)",
+  "text.config.quickmenu.option.chatCooldownSeconds": "Chat Cooldown (seconds, 0 to disable)",
+
+  "quickmenu.macro.error.line": "Line %s: %s",
+  "quickmenu.macro.error.plain": "Lua error: %s",
+
+  "quickmenu.macro.msg.parse_failed": "Macro parse error: %s",
+  "quickmenu.macro.msg.run_limit": "Macro '%s' exceeded its run time limit and was stopped",
+  "quickmenu.macro.msg.runtime_error": "Macro '%s' error: %s",
+  "quickmenu.macro.msg.emergency_stop": "All macros stopped",
+  "quickmenu.macro.msg.passive_error": "Passive condition of macro '%s' failed and was removed: %s",
+  "quickmenu.macro.msg.passive_limit": "Passive condition limit reached; new qm.passive was ignored",
+  "quickmenu.macro.msg.passive_stop": "Passive condition of macro '%s' cleared - the running macro was stopped"
 }

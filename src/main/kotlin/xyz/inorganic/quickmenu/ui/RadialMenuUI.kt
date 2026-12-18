@@ -1,4 +1,4 @@
-package xyz.inorganic.quickmenu.ui
+﻿package xyz.inorganic.quickmenu.ui
 
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
